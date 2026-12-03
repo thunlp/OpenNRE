@@ -30,8 +30,8 @@ parser.add_argument('--mask_entity', action='store_true',
         help='Mask entity mentions')
 
 # Data
-parser.add_argument('--metric', default='micro_f1', choices=['micro_f1', 'acc'],
-        help='Metric for picking up best checkpoint')
+parser.add_argument('--metric', choices=['micro_f1', 'acc'],
+        help='Metric for picking the best checkpoint (default: acc for wiki80, micro_f1 otherwise)')
 parser.add_argument('--dataset', default='none', choices=['none', 'semeval', 'wiki80', 'tacred'], 
         help='Dataset. If not none, the following args can be ignored')
 parser.add_argument('--train_file', default='', type=str,
@@ -80,13 +80,12 @@ if args.dataset != 'none':
         logging.warn("Test file {} does not exist! Use val file instead".format(args.test_file))
         args.test_file = args.val_file
     args.rel2id_file = os.path.join(root_path, 'benchmark', args.dataset, '{}_rel2id.json'.format(args.dataset))
-    if args.dataset == 'wiki80':
-        args.metric = 'acc'
-    else:
-        args.metric = 'micro_f1'
 else:
     if not (os.path.exists(args.train_file) and os.path.exists(args.val_file) and os.path.exists(args.test_file) and os.path.exists(args.rel2id_file)):
         raise Exception('--train_file, --val_file, --test_file and --rel2id_file are not specified or files do not exist. Or specify --dataset')
+
+if args.metric is None:
+    args.metric = 'acc' if args.dataset == 'wiki80' else 'micro_f1'
 
 logging.info('Arguments:')
 for arg in vars(args):
@@ -128,7 +127,7 @@ framework = opennre.framework.SentenceRE(
 
 # Train the model
 if not args.only_test:
-    framework.train_model('micro_f1')
+    framework.train_model(args.metric)
 
 # Test
 framework.load_state_dict(torch.load(ckpt)['state_dict'])
